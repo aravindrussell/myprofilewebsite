@@ -30,6 +30,11 @@ export default defineConfig(({ mode }) => {
       proxy: { "/api": { target: `http://127.0.0.1:${apiPort}`, changeOrigin: false } },
     },
     preview: { host: "localhost", port: 4173, strictPort: true },
-    build: { target: "es2022", cssCodeSplit: true },
+    build: {
+      target: "es2022",
+      cssCodeSplit: true,
+      // admin.html is a separate page so the public bundle carries no admin code.
+      rollupOptions: { input: { main: "index.html", admin: "admin.html" } },
+    },
   };
 });

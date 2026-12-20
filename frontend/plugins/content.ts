@@ -86,6 +86,12 @@ export function contentPlugin(opts: { contentDir: string; siteUrl: () => string 
       const dist = resolve(server.config.root, server.config.build.outDir);
       server.middlewares.use((req, res, next) => {
         const url = (req.url ?? "").split("?")[0] ?? "";
+        // Same routes as vercel.json: the admin page and its preview iframe.
+        if ((url === "/admin" || url === "/__preview") && existsSync(join(dist, "admin.html"))) {
+          res.setHeader("Content-Type", "text/html; charset=utf-8");
+          res.end(readFileSync(join(dist, "admin.html")));
+          return;
+        }
         if (
           url === "/" ||
           url === "/index.html" ||

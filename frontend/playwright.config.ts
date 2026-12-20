@@ -19,6 +19,11 @@ export default defineConfig({
   },
   projects: [
     {
+      // Unit tests for the Vercel functions in /api (no browser).
+      name: "api",
+      testDir: "./e2e/tests/api",
+    },
+    {
       name: "public",
       testDir: "./e2e/tests/public",
       use: { ...devices["Desktop Chrome"], baseURL: `http://localhost:${PUBLIC_PORT}` },

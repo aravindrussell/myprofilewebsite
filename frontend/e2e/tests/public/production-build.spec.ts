@@ -1,22 +1,42 @@
 import { test, expect } from "../../fixtures/test";
 
-/** The admin page and API client must not exist in the deployed site. */
+/**
+ * The admin is its own page (admin.html) in production, behind a login. The public site must
+ * not ship any of its code or call any backend.
+ */
 test.describe("Production build", () => {
   for (const path of ["/admin", "/__preview"]) {
-    test(`${path} is not served`, async ({ page }) => {
-      const res = await page.goto(path);
-      expect(res?.status()).toBe(404);
-      await expect(page.getByRole("heading", { level: 1 })).toContainText("doesn't exist");
+    test(`${path} serves the admin page, not the public site`, async ({ request }) => {
+      const res = await request.get(path);
+      expect(res.status()).toBe(200);
+      const html = await res.text();
+      expect(html).toContain("<title>Admin · Portfolio</title>");
+      expect(html).not.toContain('rel="canonical"');
     });
   }
 
-  test("JavaScript bundles contain no admin or API code", async ({ request }) => {
+  test("unknown routes still 404", async ({ page }) => {
+    const res = await page.goto("/admin/anything-else");
+    expect(res?.status()).toBe(404);
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("doesn't exist");
+  });
+
+  test("public JavaScript contains no admin or API code", async ({ request }) => {
     const html = await (await request.get("/")).text();
-    const scripts = [...html.matchAll(/<script[^>]+src="([^"]+\.js)"/g)].map((m) => m[1] ?? "");
+    const scripts = [...html.matchAll(/<(?:script|link)[^>]+(?:src|href)="([^"]+\.js)"/g)].map(
+      (m) => m[1] ?? "",
+    );
     expect(scripts.length).toBeGreaterThan(0);
     for (const src of scripts) {
       const js = await (await request.get(src)).text();
-      for (const marker of ["/api/profile", "/api/csrf", "X-CSRF-Token", "__preview"]) {
+      for (const marker of [
+        "/api/profile",
+        "/api/csrf",
+        "/api/auth",
+        "X-CSRF-Token",
+        "__preview",
+        "login-form",
+      ]) {
         expect(js, `${src} contains ${marker}`).not.toContain(marker);
       }
     }

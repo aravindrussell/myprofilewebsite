@@ -1,4 +1,5 @@
 import type { PortfolioContent } from "../types/profile";
+import { content as builtContent } from "../lib/content";
 
 export interface ApiErrorItem {
   path: string;
@@ -47,7 +48,19 @@ function toItems(detail: unknown): ApiErrorItem[] {
   }));
 }
 
+/**
+ * Production has no content API yet (milestone 2 adds Vercel Blob storage), so the editor opens
+ * the content the site was built with and every write explains it isn't available.
+ */
+const PROD = !import.meta.env.DEV;
+export const NOT_YET_IN_PRODUCTION =
+  "Saving from the live site isn't available yet (coming in milestone 2). Use Export JSON for now.";
+
 async function request<T>(method: string, url: string, body?: BodyInit, json = true): Promise<T> {
+  if (PROD) {
+    if (method === "GET" && url === "/api/profile") return structuredClone(builtContent) as T;
+    throw new ApiError(NOT_YET_IN_PRODUCTION, 501);
+  }
   const headers: Record<string, string> = {};
   if (method !== "GET") headers["X-CSRF-Token"] = await getCsrf();
   if (body !== undefined && json) headers["Content-Type"] = "application/json";

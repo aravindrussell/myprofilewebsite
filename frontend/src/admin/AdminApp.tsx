@@ -50,7 +50,7 @@ type TabId = (typeof TABS)[number]["id"] | "publish";
 
 type Notice = { kind: "ok" | "error"; text: string; items?: ApiErrorItem[] } | null;
 
-function Workspace({ initial }: { initial: PortfolioContent }) {
+function Workspace({ initial, onLogout }: { initial: PortfolioContent; onLogout?: () => void }) {
   const { draft, setDraft, edit, dirty, errors, commit, discard } = useDraft(initial);
   const [tab, setTab] = useState<TabId>("profile");
   const [notice, setNotice] = useState<Notice>(null);
@@ -80,7 +80,13 @@ function Workspace({ initial }: { initial: PortfolioContent }) {
   }
 
   async function undoLastSave() {
-    const [latest] = await api.backups();
+    let latest;
+    try {
+      [latest] = await api.backups();
+    } catch (e) {
+      setNotice(errorNotice(e, "Could not load backups."));
+      return;
+    }
     if (!latest) {
       setNotice({ kind: "error", text: "There is no backup to restore yet." });
       return;
@@ -202,6 +208,18 @@ function Workspace({ initial }: { initial: PortfolioContent }) {
             >
               {busy ? "Saving…" : "Save"}
             </button>
+            {onLogout && (
+              <button
+                type="button"
+                className={btn}
+                onClick={() => {
+                  if (!dirty || window.confirm("Log out and lose your unsaved changes?"))
+                    onLogout();
+                }}
+              >
+                Log out
+              </button>
+            )}
           </div>
         </div>
         {notice && (
@@ -295,7 +313,7 @@ function errorNotice(e: unknown, fallback: string): Notice {
   return { kind: "error", text: fallback };
 }
 
-export function AdminApp() {
+export function AdminApp({ onLogout }: { onLogout?: () => void } = {}) {
   const [state, setState] = useState<
     | { status: "loading" }
     | { status: "error"; message: string }
@@ -330,5 +348,5 @@ export function AdminApp() {
       </main>
     );
   }
-  return <Workspace initial={state.content} />;
+  return <Workspace initial={state.content} onLogout={onLogout} />;
 }

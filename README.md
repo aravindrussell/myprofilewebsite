@@ -6,9 +6,11 @@ Vercel serves the public site as static files: no backend, no database, nothing 
 
 - **Public site:** React 19 + TypeScript + Vite, Tailwind CSS 4, Framer Motion. Prerendered to
   static HTML at build time (readable without JavaScript, LCP under 1 s).
-- **Admin + API:** Python FastAPI + Pydantic, bound to `127.0.0.1`. It exists only in the dev
-  environment and is never built or deployed.
-- **Quality:** pytest (79 tests), Playwright with Page Object Model (71 tests incl. axe), ruff,
+- **Admin + API:** Python FastAPI + Pydantic, bound to `127.0.0.1`, for local editing.
+- **Production admin:** `/admin` on the live site, behind a login checked by small
+  zero-dependency Vercel functions in `api/`. (Saving from production arrives in milestone 2.)
+- **Quality:** pytest (79 tests), Playwright with Page Object Model (101 tests incl. axe and
+  API unit tests), ruff,
   mypy `--strict`, ESLint `strict-type-checked`, Prettier, Lighthouse CI (≥ 95 asserted).
 
 ## Architecture
@@ -34,11 +36,22 @@ models.py (Pydantic) ──gen_schema.py──▶ profile.schema.json ──gen-
 The **Pydantic models are the single source of truth**. The JSON Schema and the TypeScript
 types are generated from them, and `npm run check:types` fails if either is stale.
 
-### Why the admin can't leak into production
+### Admin security
+
+**Production (`/admin` on Vercel)**
 
 | Layer | Guard |
 | --- | --- |
-| Bundle | The admin is lazy-imported only inside `if (import.meta.env.DEV)`, so Rollup removes it. A Playwright test checks that the built JS contains no `/api/` or admin code and that `/admin` returns 404. |
+| Bundle | The admin is its own page (`admin.html`), so the public site ships none of its code. A Playwright test checks the public JS contains no admin or `/api` code. |
+| Login | `ADMIN_USERNAME` / `ADMIN_PASSWORD` live only in Vercel env vars and are compared server-side in constant time. A failed login is delayed. If anything is missing, or the password is under 12 characters, login is disabled (fails closed). |
+| Session | HMAC-SHA256-signed token (`ADMIN_SESSION_SECRET`) in a `__Host-` cookie: HttpOnly, Secure, SameSite=Strict, 8-hour expiry. Rotating the secret signs everyone out. |
+| CSRF | Login and logout require a same-origin `Origin` header and reject cross-site `Sec-Fetch-Site`. |
+| Indexing | `noindex` meta and `X-Robots-Tag` on `/admin`; the preview iframe may only be framed by the site itself. |
+
+**Local (`npm run dev`)**: no login; the API only accepts loopback clients.
+
+| Layer | Guard |
+| --- | --- |
 | Process | The API refuses to start unless `ENV=dev`, and `app.serve` always binds to `127.0.0.1`. |
 | Network | Middleware rejects non-loopback clients, unexpected `Host` headers (DNS rebinding) and `Origin` headers, and cross-site `Sec-Fetch-Site`. |
 | Writes | A double-submit CSRF token (SameSite=Strict, HttpOnly cookie plus `X-CSRF-Token` header) and an `Origin` header are required. |
@@ -49,6 +62,7 @@ types are generated from them, and `npm run check:types` fails if either is stal
 ## Folder structure
 
 ```
+api/                Vercel functions for the production admin (auth/login, logout, session)
 backend/            FastAPI app (dev only)
   app/              models, security, storage, uploads, git_status, main, serve
   tests/            pytest: validation, localhost/CSRF rules, backups, uploads
@@ -148,7 +162,9 @@ The Playwright suite uses the **Page Object Model**:
 - `e2e/components/`: `NavBar`, `SortableListEditor`, `PreviewFrame`
 - `e2e/fixtures/`: a custom `test` that injects page objects, an axe builder and a
   `ContentStore` for arranging and asserting on the content file
-- `e2e/tests/public`: runs against the **production build** (desktop and Pixel 7)
+- `e2e/tests/public`: runs against the **production build** (desktop and Pixel 7), including
+  the production `/admin` login (auth endpoints mocked with `support/auth-mock.ts`)
+- `e2e/tests/api`: unit tests for the Vercel functions in `api/`, called in-process
 - `e2e/tests/admin`: runs against an isolated stack (ports 5174/8788) using a throwaway copy
   of `content/`, reset before every test. Your real `profile.json` is never touched.
 
@@ -161,7 +177,10 @@ The Playwright suite uses the **Page Object Model**:
    security headers (CSP, HSTS, nosniff, Referrer-Policy, Permissions-Policy) and caching.
 3. Environment variables (optional): `VITE_SITE_URL` (e.g. `https://your-domain`) and
    `VITE_FORMSPREE_ID`.
-4. Each push to `main` redeploys. If `profile.json` is invalid, the build fails and the
+4. For the production admin, set `ADMIN_USERNAME`, `ADMIN_PASSWORD` (12+ characters) and
+   `ADMIN_SESSION_SECRET` (32+ random characters, e.g. `openssl rand -base64 48`), then
+   redeploy. Without them `/admin` shows "not configured" and nobody can sign in.
+5. Each push to `main` redeploys. If `profile.json` is invalid, the build fails and the
    current site stays live.
 
 The live site is `aravindrussellv.vercel.app` (Vercel project name `aravindrussellv`). To reuse it, connect this repo to that Vercel
@@ -176,5 +195,9 @@ project instead of creating a new one.
 | `ENV` | API | Must be `dev` or the API refuses to start |
 | `API_PORT` / `WEB_PORT` | dev | Default 8787 / 5173 |
 | `CONTENT_DIR` | dev/tests | Point the API and Vite at another content folder |
+| `ADMIN_USERNAME` | Vercel (runtime) | Production admin login name |
+| `ADMIN_PASSWORD` | Vercel (runtime) | Production admin password, 12+ characters |
+| `ADMIN_SESSION_SECRET` | Vercel (runtime) | 32+ random characters used to sign session cookies |
 
-No secrets are needed or committed. `.env` is git-ignored.
+Admin secrets live only in Vercel's environment variables, never in git or the browser bundle.
+`.env` files are git-ignored.
