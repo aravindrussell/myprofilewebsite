@@ -29,7 +29,41 @@ function CopyButton({ text }: { text: string }) {
   );
 }
 
-export function PublishPanel({ dirty }: { dirty: boolean }) {
+/** Production: saves go to Vercel Blob and trigger a rebuild, so there is nothing to run. */
+function LivePublishPanel({ dirty }: { dirty: boolean }) {
+  return (
+    <div className="space-y-6" data-testid="publish-panel">
+      {dirty && (
+        <p
+          role="alert"
+          className="rounded-lg border border-amber-500/50 bg-amber-500/10 p-3 text-sm"
+        >
+          You have unsaved changes. Save to publish them.
+        </p>
+      )}
+      <Fieldset legend="How publishing works here">
+        <ol className="list-decimal space-y-2 pl-5 text-sm">
+          <li>
+            <strong>Save</strong> validates your changes and stores them in Vercel Blob (the
+            previous version is kept, so <strong>Undo last save</strong> works).
+          </li>
+          <li>The site rebuilds from the saved content and is live in about 1–2 minutes.</li>
+          <li>
+            Your git copy of <code className="font-mono">content/profile.json</code> doesn&apos;t
+            change. Use <strong>Export JSON</strong> to keep a copy or bring it back into the repo.
+          </li>
+        </ol>
+      </Fieldset>
+    </div>
+  );
+}
+
+export function PublishPanel({ dirty, live = false }: { dirty: boolean; live?: boolean }) {
+  if (live) return <LivePublishPanel dirty={dirty} />;
+  return <GitPublishPanel dirty={dirty} />;
+}
+
+function GitPublishPanel({ dirty }: { dirty: boolean }) {
   const [status, setStatus] = useState<GitStatus | null>(null);
   const refresh = useCallback(() => {
     void api.publishStatus().then(setStatus);

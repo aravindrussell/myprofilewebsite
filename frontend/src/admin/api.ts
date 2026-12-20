@@ -1,5 +1,6 @@
 import type { PortfolioContent } from "../types/profile";
 import { content as builtContent } from "../lib/content";
+import { validateDraft } from "./validation";
 
 export interface ApiErrorItem {
   path: string;
@@ -48,19 +49,7 @@ function toItems(detail: unknown): ApiErrorItem[] {
   }));
 }
 
-/**
- * Production has no content API yet (milestone 2 adds Vercel Blob storage), so the editor opens
- * the content the site was built with and every write explains it isn't available.
- */
-const PROD = !import.meta.env.DEV;
-export const NOT_YET_IN_PRODUCTION =
-  "Saving from the live site isn't available yet (coming in milestone 2). Use Export JSON for now.";
-
 async function request<T>(method: string, url: string, body?: BodyInit, json = true): Promise<T> {
-  if (PROD) {
-    if (method === "GET" && url === "/api/profile") return structuredClone(builtContent) as T;
-    throw new ApiError(NOT_YET_IN_PRODUCTION, 501);
-  }
   const headers: Record<string, string> = {};
   if (method !== "GET") headers["X-CSRF-Token"] = await getCsrf();
   if (body !== undefined && json) headers["Content-Type"] = "application/json";
@@ -78,7 +67,28 @@ async function request<T>(method: string, url: string, body?: BodyInit, json = t
   return data as T;
 }
 
-export const api = {
+export interface SaveResult {
+  content: PortfolioContent;
+  backup?: string | null;
+  /** Shown to the user after a save or restore; `warn` marks a partial success. */
+  message?: string;
+  warn?: boolean;
+}
+
+export interface AdminApi {
+  getProfile(): Promise<PortfolioContent>;
+  saveProfile(c: PortfolioContent): Promise<SaveResult>;
+  validate(
+    data: unknown,
+  ): Promise<{ valid: boolean; errors: ApiErrorItem[]; content?: PortfolioContent }>;
+  backups(): Promise<BackupInfo[]>;
+  restore(name: string): Promise<SaveResult>;
+  upload(kind: "image" | "resume", file: File): Promise<{ path: string }>;
+  publishStatus(): Promise<GitStatus>;
+}
+
+/** Local dev: the loopback-only FastAPI (content/profile.json on disk, backups, git status). */
+const devApi: AdminApi = {
   getProfile: () => request<PortfolioContent>("GET", "/api/profile"),
   saveProfile: (c: PortfolioContent) =>
     request<{ backup: string | null; content: PortfolioContent }>(
@@ -105,3 +115,97 @@ export const api = {
   },
   publishStatus: () => request<GitStatus>("GET", "/api/publish/status"),
 };
+
+// ---- Production: Vercel functions backed by Vercel Blob ------------------------------------
+
+type PublishState = "triggered" | "not-configured" | "failed";
+
+const PUBLISH_MESSAGES: Record<PublishState, { message: string; warn: boolean }> = {
+  triggered: {
+    message: "Saved. The live site is rebuilding and will update in about 1–2 minutes.",
+    warn: false,
+  },
+  "not-configured": {
+    message:
+      "Saved, but DEPLOY_HOOK_URL isn't set in Vercel, so the live site updates only on the next deploy.",
+    warn: true,
+  },
+  failed: {
+    message: "Saved, but starting the rebuild failed. Redeploy from Vercel to publish it.",
+    warn: true,
+  },
+};
+
+/** ETag of the content this editor opened; sent with saves so concurrent edits are detected. */
+let etag: string | null = null;
+
+async function prodRequest<T>(method: string, url: string, body?: unknown): Promise<T> {
+  const res = await fetch(url, {
+    method,
+    credentials: "same-origin",
+    ...(body !== undefined && {
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    }),
+  });
+  const data = (await res.json().catch(() => ({}))) as {
+    detail?: unknown;
+    errors?: ApiErrorItem[];
+  };
+  if (!res.ok) {
+    throw new ApiError(
+      typeof data.detail === "string" ? data.detail : `Request failed (${res.status})`,
+      res.status,
+      data.errors ?? [],
+    );
+  }
+  return data as T;
+}
+
+interface SavedResponse {
+  content: PortfolioContent;
+  etag: string;
+  backup: string | null;
+  published: PublishState;
+}
+
+const prodApi: AdminApi = {
+  async getProfile() {
+    const saved = await prodRequest<{ content: PortfolioContent | null; etag: string | null }>(
+      "GET",
+      "/api/content",
+    );
+    etag = saved.etag;
+    // Nothing saved from the admin yet: start from the content the site was built with.
+    return saved.content ?? structuredClone(builtContent);
+  },
+  async saveProfile(content) {
+    const res = await prodRequest<SavedResponse>("PUT", "/api/content", { content, etag });
+    etag = res.etag;
+    return { content: res.content, backup: res.backup, ...PUBLISH_MESSAGES[res.published] };
+  },
+  validate(data) {
+    const errors = Object.entries(validateDraft(data as PortfolioContent)).map(
+      ([path, message]) => ({ path, message }),
+    );
+    return Promise.resolve(
+      errors.length
+        ? { valid: false, errors }
+        : { valid: true, errors, content: data as PortfolioContent },
+    );
+  },
+  backups: () => prodRequest<BackupInfo[]>("GET", "/api/content/history"),
+  async restore(name) {
+    const res = await prodRequest<SavedResponse>("POST", "/api/content/restore", { name });
+    etag = res.etag;
+    return { content: res.content, ...PUBLISH_MESSAGES[res.published] };
+  },
+  upload: () =>
+    Promise.reject(
+      new ApiError("Uploading from the live site arrives in milestone 3. Use a link for now.", 501),
+    ),
+  publishStatus: () =>
+    Promise.reject(new ApiError("Git status is only available in local dev.", 501)),
+};
+
+export const api: AdminApi = import.meta.env.DEV ? devApi : prodApi;

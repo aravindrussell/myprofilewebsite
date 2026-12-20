@@ -46,15 +46,6 @@ test.describe("Production admin login", () => {
     await expect(adminLogin.form).toHaveCount(0);
   });
 
-  test("explains that saving arrives in milestone 2", async ({ adminLogin, page }) => {
-    const auth = await new AuthMock(page, CREDS).install();
-    auth.signedIn = true;
-    await adminLogin.open();
-    await page.getByRole("main").getByLabel("Title", { exact: true }).fill("Changed title");
-    await adminLogin.saveButton.click();
-    await expect(adminLogin.notice).toContainText("milestone 2");
-  });
-
   test("is disabled with a clear message when login isn't configured", async ({
     adminLogin,
     page,

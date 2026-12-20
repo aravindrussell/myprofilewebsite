@@ -71,7 +71,10 @@ function Workspace({ initial, onLogout }: { initial: PortfolioContent; onLogout?
     try {
       const res = await api.saveProfile(draft);
       commit(res.content);
-      setNotice({ kind: "ok", text: "Saved to content/profile.json." });
+      setNotice({
+        kind: res.warn ? "error" : "ok",
+        text: res.message ?? "Saved to content/profile.json.",
+      });
     } catch (e) {
       setNotice(errorNotice(e, "Save failed."));
     } finally {
@@ -97,7 +100,10 @@ function Workspace({ initial, onLogout }: { initial: PortfolioContent; onLogout?
     try {
       const res = await api.restore(latest.name);
       commit(res.content);
-      setNotice({ kind: "ok", text: `Restored the backup from ${when}.` });
+      setNotice({
+        kind: res.warn ? "error" : "ok",
+        text: `Restored the backup from ${when}. ${res.message ?? ""}`.trim(),
+      });
     } catch (e) {
       setNotice(errorNotice(e, "Restore failed."));
     }
@@ -296,7 +302,7 @@ function Workspace({ initial, onLogout }: { initial: PortfolioContent; onLogout?
           {active ? (
             <active.Editor draft={draft} edit={edit} errors={errors} />
           ) : (
-            <PublishPanel dirty={dirty} />
+            <PublishPanel dirty={dirty} live={!import.meta.env.DEV} />
           )}
         </main>
 
