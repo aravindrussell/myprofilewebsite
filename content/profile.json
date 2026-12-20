@@ -3,7 +3,7 @@
   "profile": {
     "name": "Aravind Russell V",
     "title": "Test Automation Architect",
-    "headline": "I architect test automation frameworks and quality gates for enterprise platforms.",
+    "headline": "12 yrs Lead QA/Test Architect: scalable automation frameworks (Playwright, Selenium, BDD, POM) and test strategy for manual testing teams. Team lead, quality gates, Jenkins, Claude, Copilot.",
     "about": "Test Automation Architect with 12 years of experience in Software Quality Engineering across Client/Server and Web applications, including lead and architect responsibilities for test strategy, frameworks and quality gates on enterprise platforms; proficient in Java, Python, TypeScript & JavaScript.",
     "highlights": [
       "Architected scalable, reusable and modular automation frameworks from scratch using Playwright, Selenium WebDriver, Cucumber (BDD), TestNG, JUnit and PyTest, applying Page Object Model and Data-Driven, Keyword-Driven and Hybrid design patterns.",
@@ -13,7 +13,7 @@
       "Established quality gates and testing standards across development teams; reviewed test code using Code Collaborator; expert in test planning, estimation, Requirement Traceability Matrix (RTM) and Smoke, Functional, Regression, Integration, UAT and Cross-Browser testing."
     ],
     "location": "Mumbai, India",
-    "availability": "Open to remote / Chennai / Coimbatore",
+    "availability": "Open to remote / Chennai / Coimbatore / Bangalore / Kochi",
     "email": "aravind.russell@outlook.com",
     "phone": "+91 9677873329",
     "showPhone": false,
@@ -30,132 +30,309 @@
       "file": ""
     },
     "stats": [
-      { "id": "years", "value": "12+", "label": "years in quality engineering" },
-      { "id": "orgs", "value": "5", "label": "organisations" },
-      { "id": "ai", "value": "Playwright + MCP", "label": "AI-assisted testing with Claude Code & GitHub Copilot" },
-      { "id": "testauto", "value": "Selenium + Java", "label": "Test automation framework with Cucumber" }
+      {
+        "id": "years",
+        "value": "12+",
+        "label": "years in quality engineering"
+      },
+      {
+        "id": "orgs",
+        "value": "5",
+        "label": "organisations"
+      },
+      {
+        "id": "ai",
+        "value": "Playwright + MCP",
+        "label": "AI-assisted testing with Claude Code & GitHub Copilot"
+      },
+      {
+        "id": "testauto",
+        "value": "Selenium + Java",
+        "label": "Test automation framework with Cucumber"
+      }
     ]
   },
   "sections": [
-    { "id": "hero", "navLabel": "Home", "title": "Home", "visible": true },
-    { "id": "about", "navLabel": "About", "title": "About", "visible": true },
-    { "id": "skills", "navLabel": "Skills", "title": "Skills", "visible": true },
-    { "id": "experience", "navLabel": "Experience", "title": "Experience", "visible": true },
-    { "id": "projects", "navLabel": "Projects", "title": "Projects", "visible": true },
-    { "id": "education", "navLabel": "Education", "title": "Education", "visible": true },
+    {
+      "id": "hero",
+      "navLabel": "Home",
+      "title": "Home",
+      "visible": true
+    },
+    {
+      "id": "about",
+      "navLabel": "About",
+      "title": "About",
+      "visible": true
+    },
+    {
+      "id": "skills",
+      "navLabel": "Skills",
+      "title": "Skills",
+      "visible": true
+    },
+    {
+      "id": "experience",
+      "navLabel": "Experience",
+      "title": "Experience",
+      "visible": true
+    },
+    {
+      "id": "projects",
+      "navLabel": "Projects",
+      "title": "Projects",
+      "visible": true
+    },
+    {
+      "id": "education",
+      "navLabel": "Education",
+      "title": "Education",
+      "visible": true
+    },
     {
       "id": "certifications",
       "navLabel": "Certifications",
       "title": "Certifications & Appreciation",
       "visible": true
     },
-    { "id": "testimonials", "navLabel": "Testimonials", "title": "Recommendations", "visible": false },
-    { "id": "contact", "navLabel": "Contact", "title": "Contact", "visible": true }
+    {
+      "id": "testimonials",
+      "navLabel": "Testimonials",
+      "title": "Recommendations",
+      "visible": false
+    },
+    {
+      "id": "contact",
+      "navLabel": "Contact",
+      "title": "Contact",
+      "visible": true
+    }
   ],
   "skills": [
     {
       "id": "automation-tools",
       "name": "Automation Tools",
       "skills": [
-        { "name": "Playwright", "level": null },
-        { "name": "Selenium WebDriver", "level": null },
-        { "name": "Cucumber", "level": null },
-        { "name": "Rest Assured", "level": null }
+        {
+          "name": "Playwright",
+          "level": null
+        },
+        {
+          "name": "Selenium WebDriver",
+          "level": null
+        },
+        {
+          "name": "Cucumber",
+          "level": null
+        },
+        {
+          "name": "Rest Assured",
+          "level": null
+        }
       ]
     },
     {
       "id": "languages",
       "name": "Languages",
       "skills": [
-        { "name": "Java", "level": null },
-        { "name": "Python", "level": null },
-        { "name": "TypeScript", "level": null },
-        { "name": "JavaScript", "level": null }
+        {
+          "name": "Java",
+          "level": null
+        },
+        {
+          "name": "Python",
+          "level": null
+        },
+        {
+          "name": "TypeScript",
+          "level": null
+        },
+        {
+          "name": "JavaScript",
+          "level": null
+        }
       ]
     },
     {
       "id": "test-frameworks",
       "name": "Test Frameworks",
       "skills": [
-        { "name": "BDD (Cucumber, Behave)", "level": null },
-        { "name": "TestNG", "level": null },
-        { "name": "JUnit", "level": null },
-        { "name": "PyTest", "level": null }
+        {
+          "name": "BDD (Cucumber, Behave)",
+          "level": null
+        },
+        {
+          "name": "TestNG",
+          "level": null
+        },
+        {
+          "name": "JUnit",
+          "level": null
+        },
+        {
+          "name": "PyTest",
+          "level": null
+        }
       ]
     },
     {
       "id": "framework-design",
       "name": "Framework Design",
       "skills": [
-        { "name": "Page Object Model", "level": null },
-        { "name": "Data-Driven", "level": null },
-        { "name": "Keyword-Driven", "level": null },
-        { "name": "Hybrid", "level": null },
-        { "name": "BDD", "level": null }
+        {
+          "name": "Page Object Model",
+          "level": null
+        },
+        {
+          "name": "Data-Driven",
+          "level": null
+        },
+        {
+          "name": "Keyword-Driven",
+          "level": null
+        },
+        {
+          "name": "Hybrid",
+          "level": null
+        },
+        {
+          "name": "BDD",
+          "level": null
+        }
       ]
     },
     {
       "id": "api-testing",
       "name": "API Testing",
       "skills": [
-        { "name": "Rest Assured", "level": null },
-        { "name": "RESTful web services (Java & Python)", "level": null },
-        { "name": "Playwright API Testing", "level": null }
+        {
+          "name": "Rest Assured",
+          "level": null
+        },
+        {
+          "name": "RESTful web services (Java & Python)",
+          "level": null
+        },
+        {
+          "name": "Playwright API Testing",
+          "level": null
+        }
       ]
     },
     {
       "id": "ai-in-testing",
       "name": "AI in Testing",
       "skills": [
-        { "name": "Playwright MCP integration", "level": null },
-        { "name": "RAG pipeline for requirement analysis", "level": null }
+        {
+          "name": "Playwright MCP integration",
+          "level": null
+        },
+        {
+          "name": "Claude Code",
+          "level": null
+        },
+        {
+          "name": "Github Copilot",
+          "level": null
+        }
       ]
     },
     {
       "id": "ci-cd",
       "name": "CI/CD & Build",
       "skills": [
-        { "name": "Jenkins", "level": null },
-        { "name": "Maven", "level": null }
+        {
+          "name": "Jenkins",
+          "level": null
+        },
+        {
+          "name": "Maven",
+          "level": null
+        }
       ]
     },
     {
       "id": "version-control",
       "name": "Version Control",
       "skills": [
-        { "name": "Git", "level": null },
-        { "name": "GitHub", "level": null },
-        { "name": "GitLab", "level": null },
-        { "name": "Bitbucket", "level": null }
+        {
+          "name": "Git",
+          "level": null
+        },
+        {
+          "name": "GitHub",
+          "level": null
+        },
+        {
+          "name": "GitLab",
+          "level": null
+        },
+        {
+          "name": "Bitbucket",
+          "level": null
+        }
       ]
     },
     {
       "id": "database",
       "name": "Database",
       "skills": [
-        { "name": "SQL", "level": null },
-        { "name": "MSSQL", "level": null }
+        {
+          "name": "SQL",
+          "level": null
+        },
+        {
+          "name": "MSSQL",
+          "level": null
+        }
       ]
     },
     {
       "id": "ide-os",
       "name": "IDE & OS",
       "skills": [
-        { "name": "Eclipse", "level": null },
-        { "name": "IntelliJ IDEA", "level": null },
-        { "name": "PyCharm", "level": null },
-        { "name": "VS Code", "level": null },
-        { "name": "Windows 10/11", "level": null },
-        { "name": "CentOS (Linux)", "level": null }
+        {
+          "name": "Eclipse",
+          "level": null
+        },
+        {
+          "name": "IntelliJ IDEA",
+          "level": null
+        },
+        {
+          "name": "PyCharm",
+          "level": null
+        },
+        {
+          "name": "VS Code",
+          "level": null
+        },
+        {
+          "name": "Windows 10/11",
+          "level": null
+        },
+        {
+          "name": "CentOS (Linux)",
+          "level": null
+        }
       ]
     },
     {
       "id": "test-management",
       "name": "Test Management",
       "skills": [
-        { "name": "Jira", "level": null },
-        { "name": "HP ALM", "level": null },
-        { "name": "Quality Center", "level": null }
+        {
+          "name": "Jira",
+          "level": null
+        },
+        {
+          "name": "HP ALM",
+          "level": null
+        },
+        {
+          "name": "Quality Center",
+          "level": null
+        }
       ]
     }
   ],
@@ -327,9 +504,18 @@
       "id": "requirement-analysis-agent",
       "title": "Requirement Analysis Agent",
       "description": "A Streamlit application that indexes requirement documents and answers questions using either an OpenAI model or an Anthropic Claude model through LangChain.",
-      "tags": ["Python", "LangChain", "OpenAI API", "Claude API", "Streamlit"],
+      "tags": [
+        "Python",
+        "LangChain",
+        "OpenAI API",
+        "Claude API",
+        "Streamlit"
+      ],
       "links": [
-        { "label": "GitHub", "url": "https://github.com/aravindrussell/requirement_analysis_agent" }
+        {
+          "label": "GitHub",
+          "url": "https://github.com/aravindrussell/requirement_analysis_agent"
+        }
       ],
       "image": "",
       "imageAlt": "",
@@ -339,7 +525,12 @@
       "id": "data-compare-tool",
       "title": "Data Compare Tool",
       "description": "Data Compare tool that validates data across Excel, CSV and database sources and generates a detailed comparison report, automating data verification and reducing manual effort.",
-      "tags": ["Python", "React", "Pandas", "My SQL"],
+      "tags": [
+        "Python",
+        "React",
+        "Pandas",
+        "My SQL"
+      ],
       "links": [],
       "image": "",
       "imageAlt": "",
