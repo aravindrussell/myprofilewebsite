@@ -72,6 +72,25 @@ test.describe("Production admin login", () => {
     expect((await axe().analyze()).violations).toEqual([]);
   });
 
+  test("runs under the production Content-Security-Policy", async ({ adminLogin, page }) => {
+    const problems: string[] = [];
+    page.on("pageerror", (e) => problems.push(`pageerror: ${e.message}`));
+    page.on("console", (m) => {
+      if (m.type() === "error") problems.push(`console: ${m.text()}`);
+    });
+    const auth = await new AuthMock(page, CREDS).install();
+    auth.signedIn = true;
+    const res = await page.goto("/admin");
+    expect(res?.headers()["content-security-policy"]).toContain("script-src 'self'");
+    await expect(adminLogin.editorHeading).toHaveText("Profile");
+    // The preview iframe is allowed to be framed by the admin (frame-ancestors 'self').
+    await expect(page.frameLocator('[data-testid="preview-frame"]').locator("h1")).toBeVisible();
+    // Live validation (precompiled, no eval) must still flag a bad value.
+    await page.getByRole("main").getByLabel("Name", { exact: true }).fill("");
+    await expect(page.getByTestId("save-state")).toContainText("error");
+    expect(problems).toEqual([]);
+  });
+
   test("is kept out of search engines", async ({ request }) => {
     const html = await (await request.get("/admin")).text();
     expect(html).toContain('<meta name="robots" content="noindex, nofollow"');

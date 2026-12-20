@@ -4,6 +4,7 @@ import tailwindcss from "@tailwindcss/vite";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { contentPlugin } from "./plugins/content.ts";
+import { validatorPlugin } from "./plugins/validator.ts";
 
 const repoRoot = fileURLToPath(new URL("..", import.meta.url));
 const contentDir = process.env.CONTENT_DIR ?? fileURLToPath(new URL("../content", import.meta.url));
@@ -21,7 +22,12 @@ export default defineConfig(({ mode }) => {
 
   return {
     envDir: repoRoot,
-    plugins: [react(), tailwindcss(), contentPlugin({ contentDir, siteUrl })],
+    plugins: [
+      react(),
+      tailwindcss(),
+      contentPlugin({ contentDir, siteUrl, vercelJson: `${repoRoot}vercel.json` }),
+      validatorPlugin({ schemaPath: `${repoRoot}content/profile.schema.json` }),
+    ],
     server: {
       host: "localhost",
       port: webPort,
@@ -33,6 +39,8 @@ export default defineConfig(({ mode }) => {
     build: {
       target: "es2022",
       cssCodeSplit: true,
+      // Never inline fonts as data: URIs; the CSP allows fonts only from 'self'.
+      assetsInlineLimit: (file: string) => (/\.(woff2?|ttf|otf)$/.test(file) ? false : undefined),
       // admin.html is a separate page so the public bundle carries no admin code.
       rollupOptions: { input: { main: "index.html", admin: "admin.html" } },
     },

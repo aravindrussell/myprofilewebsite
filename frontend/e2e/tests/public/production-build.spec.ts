@@ -42,6 +42,19 @@ test.describe("Production build", () => {
     }
   });
 
+  test("home page runs under the production CSP without errors", async ({ home, page }) => {
+    const problems: string[] = [];
+    page.on("pageerror", (e) => problems.push(`pageerror: ${e.message}`));
+    page.on("console", (m) => {
+      if (m.type() === "error") problems.push(`console: ${m.text().slice(0, 200)}`);
+    });
+    const res = await page.goto("/");
+    expect(res?.headers()["content-security-policy"]).toContain("font-src 'self'");
+    await home.heading.waitFor();
+    await page.waitForLoadState("networkidle");
+    expect(problems).toEqual([]);
+  });
+
   test("makes no requests to a backend", async ({ home, page }) => {
     const apiCalls: string[] = [];
     page.on("request", (r) => {

@@ -22,7 +22,36 @@ const MIME: Record<string, string> = {
   ".pdf": "application/pdf",
 };
 
-export function contentPlugin(opts: { contentDir: string; siteUrl: () => string }): Plugin {
+interface VercelHeaderRule {
+  source: string;
+  headers: { key: string; value: string }[];
+}
+
+/**
+ * The `headers` rules from vercel.json, so `vite preview` (and the e2e tests) run under the same
+ * CSP as production. Vercel sources used here are plain regexes; later rules override earlier ones.
+ * HSTS and upgrade-insecure-requests are dropped because preview is plain http on localhost.
+ */
+function vercelHeaders(vercelJson: string, path: string): [string, string][] {
+  if (!existsSync(vercelJson)) return [];
+  const rules = (JSON.parse(readFileSync(vercelJson, "utf8")) as { headers?: VercelHeaderRule[] })
+    .headers;
+  const out = new Map<string, string>();
+  for (const rule of rules ?? []) {
+    if (!new RegExp(`^${rule.source}$`).test(path)) continue;
+    for (const { key, value } of rule.headers) {
+      if (key.toLowerCase() === "strict-transport-security") continue;
+      out.set(key, value.replace(/;\s*upgrade-insecure-requests/, ""));
+    }
+  }
+  return [...out];
+}
+
+export function contentPlugin(opts: {
+  contentDir: string;
+  siteUrl: () => string;
+  vercelJson?: string;
+}): Plugin {
   const profilePath = join(opts.contentDir, "profile.json");
   const assetsDir = join(opts.contentDir, "assets");
   const read = (): PortfolioContent =>
@@ -84,6 +113,14 @@ export function contentPlugin(opts: { contentDir: string; siteUrl: () => string 
     // `vite preview` behaves like Vercel: unknown routes get 404.html with a 404 status.
     configurePreviewServer(server) {
       const dist = resolve(server.config.root, server.config.build.outDir);
+      const { vercelJson } = opts;
+      if (vercelJson) {
+        server.middlewares.use((req, res, next) => {
+          const url = (req.url ?? "").split("?")[0] ?? "";
+          for (const [key, value] of vercelHeaders(vercelJson, url)) res.setHeader(key, value);
+          next();
+        });
+      }
       server.middlewares.use((req, res, next) => {
         const url = (req.url ?? "").split("?")[0] ?? "";
         // Same routes as vercel.json: the admin page and its preview iframe.

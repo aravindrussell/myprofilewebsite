@@ -1,13 +1,11 @@
-import { Ajv2020 } from "ajv/dist/2020.js";
-import schema from "../../../content/profile.schema.json";
+import validate from "virtual:profile-validator";
 import type { PortfolioContent } from "../types/profile";
 
 /**
- * Live validation against the same JSON Schema the API and build use. Cross-field rules
- * (unique ids, alt text, date order) are enforced by the API on save.
+ * Live validation against the same JSON Schema the API and build use, precompiled at build time
+ * so it runs under a strict CSP. Cross-field rules (unique ids, alt text, date order) are
+ * enforced by the API on save.
  */
-const ajv = new Ajv2020({ allErrors: true, strict: false });
-const validate = ajv.compile<PortfolioContent>(schema);
 
 const FRIENDLY: Record<string, (params: Record<string, unknown>) => string> = {
   pattern: () => "Invalid format",
