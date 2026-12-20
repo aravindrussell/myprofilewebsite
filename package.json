@@ -22,5 +22,12 @@
   },
   "devDependencies": {
     "concurrently": "^10.0.7"
+  },
+  "dependencies": {
+    "@vercel/blob": "^2.9.0",
+    "ajv": "^8.20.0"
+  },
+  "overrides": {
+    "zod": "^4.6.7"
   }
 }

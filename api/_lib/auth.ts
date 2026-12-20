@@ -137,3 +137,19 @@ export function json(body: unknown, status = 200, headers: Record<string, string
     },
   });
 }
+
+/**
+ * Guard for admin endpoints: returns an error Response, or null when the request may proceed.
+ * Writes additionally require a same-origin request.
+ */
+export function requireAdmin(request: Request, opts: { write: boolean }): Response | null {
+  if (opts.write && !isSameOrigin(request)) {
+    return json({ detail: "Cross-site request blocked." }, 403);
+  }
+  const config = loadConfig();
+  if (!config) return json({ detail: "Admin login is not configured on this deployment." }, 503);
+  if (!getSession(request, config)) {
+    return json({ detail: "Your session has expired. Sign in again." }, 401);
+  }
+  return null;
+}

@@ -1,11 +1,16 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "installCommand": "npm --prefix frontend ci",
-  "buildCommand": "npm --prefix frontend run build",
+  "installCommand": "npm ci && npm --prefix frontend ci",
+  "buildCommand": "node scripts/pull-content.mjs && npm --prefix frontend run build",
   "outputDirectory": "frontend/dist",
   "framework": null,
   "cleanUrls": true,
   "trailingSlash": false,
+  "functions": {
+    "api/content/*.ts": {
+      "includeFiles": "content/profile.schema.json"
+    }
+  },
   "headers": [
     {
       "source": "/(.*)",
