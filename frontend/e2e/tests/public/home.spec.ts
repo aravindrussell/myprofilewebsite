@@ -35,9 +35,12 @@ test.describe("Home page — first impression", () => {
     );
   });
 
-  test("shows key stats from the content file", async ({ home }) => {
-    await expect(home.stats).toHaveCount(3);
-    await expect(home.stats.first()).toContainText("12+");
+  test("shows key stats from the content file", async ({ home, content }) => {
+    const { stats } = content.seed().profile;
+    await expect(home.stats).toHaveCount(stats.length);
+    for (const [i, stat] of stats.entries()) {
+      await expect(home.stats.nth(i)).toContainText(stat.value);
+    }
   });
 
   test("phone number is hidden by default", async ({ page }) => {
@@ -81,10 +84,16 @@ test.describe("Home page — sections", () => {
     await expect(nomura.getByText("Led test environment planning")).toBeVisible();
   });
 
-  test("only visible projects are shown", async ({ home }) => {
-    await expect(home.projectCards).toHaveCount(1);
-    await expect(home.projectCards.first()).toContainText("Requirement Analysis Agent");
-    await expect(home.page.getByText("Data Compare Tool", { exact: true })).toHaveCount(0);
+  test("only visible projects are shown", async ({ home, content }) => {
+    const projects = content.seed().projects;
+    const visible = projects.filter((p) => p.visible);
+    await expect(home.projectCards).toHaveCount(visible.length);
+    for (const [i, project] of visible.entries()) {
+      await expect(home.projectCards.nth(i)).toContainText(project.title);
+    }
+    for (const hidden of projects.filter((p) => !p.visible)) {
+      await expect(home.page.getByText(hidden.title, { exact: true })).toHaveCount(0);
+    }
   });
 });
 
