@@ -7,9 +7,9 @@ Vercel serves the public site as static files: no backend, no database, nothing 
 - **Public site:** React 19 + TypeScript + Vite, Tailwind CSS 4, Framer Motion. Prerendered to
   static HTML at build time (readable without JavaScript, LCP under 1 s).
 - **Admin + API:** Python FastAPI + Pydantic, bound to `127.0.0.1`, for local editing.
-- **Production admin:** `/admin` on the live site, behind a login checked by small
-  zero-dependency Vercel functions in `api/`. (Saving from production arrives in milestone 2.)
-- **Quality:** pytest (79 tests), Playwright with Page Object Model (101 tests incl. axe and
+- **Production admin:** `/admin` on the live site, behind a login. Vercel functions in `api/`
+  save content to **Vercel Blob** and trigger a rebuild, so edits go live in about 1–2 minutes.
+- **Quality:** pytest (79 tests), Playwright with Page Object Model (139 tests incl. axe and
   API unit tests), ruff,
   mypy `--strict`, ESLint `strict-type-checked`, Prettier, Lighthouse CI (≥ 95 asserted).
 
@@ -44,6 +44,7 @@ types are generated from them, and `npm run check:types` fails if either is stal
 | --- | --- |
 | Bundle | The admin is its own page (`admin.html`), so the public site ships none of its code. A Playwright test checks the public JS contains no admin or `/api` code. |
 | Login | `ADMIN_USERNAME` / `ADMIN_PASSWORD` live only in Vercel env vars and are compared server-side in constant time. A failed login is delayed. If anything is missing, or the password is under 12 characters, login is disabled (fails closed). |
+| Saving | Every content endpoint needs a session; writes also need a same-origin request. Content is checked against the JSON Schema plus the same cross-field rules as the Pydantic models before it is stored. Saves carry the ETag they started from, so a stale tab can't overwrite newer content (409). |
 | Session | HMAC-SHA256-signed token (`ADMIN_SESSION_SECRET`) in a `__Host-` cookie: HttpOnly, Secure, SameSite=Strict, 8-hour expiry. Rotating the secret signs everyone out. |
 | CSRF | Login and logout require a same-origin `Origin` header and reject cross-site `Sec-Fetch-Site`. |
 | Indexing | `noindex` meta and `X-Robots-Tag` on `/admin`; the preview iframe may only be framed by the site itself. |
@@ -62,7 +63,10 @@ types are generated from them, and `npm run check:types` fails if either is stal
 ## Folder structure
 
 ```
-api/                Vercel functions for the production admin (auth/login, logout, session)
+api/                Vercel functions for the production admin
+  auth/             login, logout, session
+  content/          GET/PUT content, history, restore (Vercel Blob)
+  _lib/             shared auth, storage, validation (not deployed as endpoints)
 backend/            FastAPI app (dev only)
   app/              models, security, storage, uploads, git_status, main, serve
   tests/            pytest: validation, localhost/CSRF rules, backups, uploads
@@ -140,6 +144,25 @@ variable). Without it, the Contact section shows email, LinkedIn and GitHub butt
 **Regenerating the OG image and touch icon** after a name or accent change:
 `node scripts/py.mjs ../scripts/make_images.py`.
 
+### Editing on the live site
+
+Open `https://<your-site>/admin`, sign in, edit, and **Save**:
+
+1. The content is validated and stored in Vercel Blob at `content/<env>/profile.json`
+   (`<env>` is `production` or `preview`, so preview deployments never touch live content).
+   The version it replaces is kept under `content/<env>/history/` (last 30), which is what
+   **Undo last save** restores.
+2. The save calls the Vercel Deploy Hook. The build runs `scripts/pull-content.mjs`, which
+   writes the saved content over `content/profile.json` before building, so the prerendered
+   HTML, SEO tags and sitemap all reflect it.
+3. If Blob can't be reached during a build, the build fails and the current site stays live
+   (rather than deploying the older git copy over your edits).
+
+**Keeping git in sync:** once you save from the live site, Blob (not git) is the master copy.
+To bring it back into the repo, use **Export JSON** in the admin, replace `content/profile.json`
+with it, and commit. Editing locally and pushing does **not** override Blob content; save it
+through the live admin (Import JSON → Save) if you want a local edit to go live.
+
 ## Build and preview
 
 ```bash
@@ -172,15 +195,19 @@ The Playwright suite uses the **Page Object Model**:
 
 1. Push this repo to GitHub and **Import Project** in Vercel. Keep the root directory as the
    repo root.
-2. `vercel.json` already sets the install command (`npm --prefix frontend ci`), the build
-   command (`npm --prefix frontend run build`) and the output (`frontend/dist`), plus
+2. `vercel.json` already sets the install command (`npm ci && npm --prefix frontend ci`), the
+   build command (`node scripts/pull-content.mjs && npm --prefix frontend run build`), the
+   output (`frontend/dist`), the admin routes and functions, plus
    security headers (CSP, HSTS, nosniff, Referrer-Policy, Permissions-Policy) and caching.
 3. Environment variables (optional): `VITE_SITE_URL` (e.g. `https://your-domain`) and
    `VITE_FORMSPREE_ID`.
 4. For the production admin, set `ADMIN_USERNAME`, `ADMIN_PASSWORD` (12+ characters) and
    `ADMIN_SESSION_SECRET` (32+ random characters, e.g. `openssl rand -base64 48`), then
    redeploy. Without them `/admin` shows "not configured" and nobody can sign in.
-5. Each push to `main` redeploys. If `profile.json` is invalid, the build fails and the
+5. To save from the live admin: **Storage → Create → Blob**, choose **Private** access and
+   connect it to the project (this adds `BLOB_READ_WRITE_TOKEN`). Then **Settings → Git →
+   Deploy Hooks**: create a hook for `main` and set its URL as `DEPLOY_HOOK_URL` (Production).
+6. Each push to `main` redeploys. If `profile.json` is invalid, the build fails and the
    current site stays live.
 
 The live site is `aravindrussellv.vercel.app` (Vercel project name `aravindrussellv`). To reuse it, connect this repo to that Vercel
@@ -198,6 +225,9 @@ project instead of creating a new one.
 | `ADMIN_USERNAME` | Vercel (runtime) | Production admin login name |
 | `ADMIN_PASSWORD` | Vercel (runtime) | Production admin password, 12+ characters |
 | `ADMIN_SESSION_SECRET` | Vercel (runtime) | 32+ random characters used to sign session cookies |
+| `BLOB_READ_WRITE_TOKEN` | Vercel (build + runtime) | Added automatically when you connect a Blob store to the project |
+| `ADMIN_BLOB_ACCESS` | Vercel (build + runtime) | `private` (default) or `public`; must match the Blob store's access type |
+| `DEPLOY_HOOK_URL` | Vercel (runtime) | Deploy Hook for `main` (Settings → Git → Deploy Hooks). Without it, saves are stored but go live only on the next deploy |
 
 Admin secrets live only in Vercel's environment variables, never in git or the browser bundle.
 `.env` files are git-ignored.
