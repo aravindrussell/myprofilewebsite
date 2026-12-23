@@ -1,6 +1,7 @@
 // Saving, history and publishing for the production admin. Layout in the Blob store:
 //   content/<env>/profile.json              current content (the build reads this)
 //   content/<env>/history/<timestamp>.json  the version replaced by each save (last 30 kept)
+//   assets/<env>/<name>                     uploaded files (the build copies referenced ones)
 // <env> is VERCEL_ENV, so preview deployments never overwrite production content.
 import { randomBytes } from "node:crypto";
 import { ConflictError, getStore } from "./store.js";
@@ -13,6 +14,8 @@ export function contentEnv(env: NodeJS.ProcessEnv = process.env): string {
 }
 export const currentPath = () => `content/${contentEnv()}/profile.json`;
 export const historyPrefix = () => `content/${contentEnv()}/history/`;
+/** Uploaded files: assets/<env>/<name>, referenced from content as "assets/<name>". */
+export const assetsPrefix = () => `assets/${contentEnv()}/`;
 
 export const isHistoryName = (name: string) => HISTORY_NAME.test(name);
 

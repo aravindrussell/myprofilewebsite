@@ -1,5 +1,5 @@
 import { useId, useState, type KeyboardEvent, type ReactNode } from "react";
-import { api, ApiError } from "../api";
+import { api, ApiError, PROD_MAX_PDF_MB } from "../api";
 import { assetUrl } from "../../lib/content-utils";
 
 const inputClass =
@@ -287,6 +287,15 @@ export function ColorField({
 }
 
 /** Uploads a file to content/assets via the API and stores the returned asset path. */
+/** Limits differ: local dev uses the Python API, the live site a Vercel function (4.5 MB cap). */
+function uploadHint(kind: "image" | "resume"): string {
+  if (import.meta.env.DEV)
+    return kind === "image" ? "PNG, JPEG or WebP up to 5 MB." : "PDF up to 10 MB.";
+  return kind === "image"
+    ? "Image uploads work in local dev only for now."
+    : `PDF up to ${String(PROD_MAX_PDF_MB)} MB. Goes live after you Save.`;
+}
+
 export function UploadField({
   label,
   kind,
@@ -315,12 +324,7 @@ export function UploadField({
   }
 
   return (
-    <Wrapper
-      id={id}
-      label={label}
-      error={error}
-      hint={kind === "image" ? "PNG, JPEG or WebP up to 5 MB." : "PDF up to 10 MB."}
-    >
+    <Wrapper id={id} label={label} error={error} hint={uploadHint(kind)}>
       <div className="mt-1 flex flex-wrap items-center gap-3">
         {value && kind === "image" && (
           <img

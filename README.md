@@ -9,7 +9,7 @@ Vercel serves the public site as static files: no backend, no database, nothing 
 - **Admin + API:** Python FastAPI + Pydantic, bound to `127.0.0.1`, for local editing.
 - **Production admin:** `/admin` on the live site, behind a login. Vercel functions in `api/`
   save content to **Vercel Blob** and trigger a rebuild, so edits go live in about 1–2 minutes.
-- **Quality:** pytest (79 tests), Playwright with Page Object Model (139 tests incl. axe and
+- **Quality:** pytest (79 tests), Playwright with Page Object Model (160 tests incl. axe and
   API unit tests), ruff,
   mypy `--strict`, ESLint `strict-type-checked`, Prettier, Lighthouse CI (≥ 95 asserted).
 
@@ -66,6 +66,7 @@ types are generated from them, and `npm run check:types` fails if either is stal
 api/                Vercel functions for the production admin
   auth/             login, logout, session
   content/          GET/PUT content, history, restore (Vercel Blob)
+  uploads/          resume PDF upload (Vercel Blob)
   _lib/             shared auth, storage, validation (not deployed as endpoints)
 backend/            FastAPI app (dev only)
   app/              models, security, storage, uploads, git_status, main, serve
@@ -158,9 +159,16 @@ Open `https://<your-site>/admin`, sign in, edit, and **Save**:
 3. If Blob can't be reached during a build, the build fails and the current site stays live
    (rather than deploying the older git copy over your edits).
 
+**Resume PDF:** in *Profile → Resume*, choose *An uploaded PDF* and pick the file (up to 4 MB,
+because Vercel functions accept 4.5 MB bodies). It gets the same checks as local uploads (real
+PDF, no scripts, actions or embedded files) and a content-addressed name, and is stored in Blob
+at `assets/<env>/`. **Save** to publish it: the build copies every referenced upload into the
+site, so visitors download it from Vercel's CDN at `/content/assets/<name>.pdf`. (Image uploads
+are still local-dev only, because they're re-encoded to WebP with Python.)
+
 **Keeping git in sync:** once you save from the live site, Blob (not git) is the master copy.
 To bring it back into the repo, use **Export JSON** in the admin, replace `content/profile.json`
-with it, and commit. Editing locally and pushing does **not** override Blob content; save it
+with it, and commit (plus any uploaded PDF it references, downloaded from the live site). Editing locally and pushing does **not** override Blob content; save it
 through the live admin (Import JSON → Save) if you want a local edit to go live.
 
 ## Build and preview

@@ -24,6 +24,7 @@ export class AuthMock {
   async install(): Promise<this> {
     await this.page.route("**/api/auth/**", (route) => this.handle(route));
     await this.page.route("**/api/content**", (route) => this.handleContent(route));
+    await this.page.route("**/api/uploads/**", (route) => this.handleUpload(route));
     return this;
   }
 
@@ -61,6 +62,23 @@ export class AuthMock {
       return;
     }
     await reply(404, { detail: "Not found" });
+  }
+
+  /** Names of files POSTed to /api/uploads/resume. */
+  readonly uploads: string[] = [];
+
+  private async handleUpload(route: Route): Promise<void> {
+    const request = route.request();
+    this.calls.push(`${request.method()} ${new URL(request.url()).pathname}`);
+    const name = /filename="([^"]+)"/.exec(request.postData() ?? "")?.[1] ?? "file.pdf";
+    this.uploads.push(name);
+    await route.fulfill({
+      status: this.signedIn ? 200 : 401,
+      contentType: "application/json",
+      body: JSON.stringify(
+        this.signedIn ? { path: "assets/resume-0123456789.pdf" } : { detail: "Session expired" },
+      ),
+    });
   }
 
   /** Simulates another tab saving, so the editor's ETag becomes stale. */

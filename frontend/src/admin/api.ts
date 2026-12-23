@@ -136,6 +136,9 @@ const PUBLISH_MESSAGES: Record<PublishState, { message: string; warn: boolean }>
   },
 };
 
+/** Matches MAX_PDF_BYTES in api/_lib/uploads.ts (Vercel caps function bodies at 4.5 MB). */
+export const PROD_MAX_PDF_MB = 4;
+
 /** ETag of the content this editor opened; sent with saves so concurrent edits are detected. */
 let etag: string | null = null;
 
@@ -200,10 +203,32 @@ const prodApi: AdminApi = {
     etag = res.etag;
     return { content: res.content, ...PUBLISH_MESSAGES[res.published] };
   },
-  upload: () =>
-    Promise.reject(
-      new ApiError("Uploading from the live site arrives in milestone 3. Use a link for now.", 501),
-    ),
+  async upload(kind, file) {
+    if (kind === "image") {
+      throw new ApiError(
+        "Image uploads work in local dev only for now (they're re-encoded with Python).",
+        501,
+      );
+    }
+    if (file.size > PROD_MAX_PDF_MB * 1024 * 1024) {
+      throw new ApiError(`PDFs must be at most ${String(PROD_MAX_PDF_MB)} MB`, 413);
+    }
+    const form = new FormData();
+    form.append("file", file);
+    const res = await fetch("/api/uploads/resume", {
+      method: "POST",
+      credentials: "same-origin",
+      body: form,
+    });
+    const data = (await res.json().catch(() => ({}))) as { path?: string; detail?: unknown };
+    if (!res.ok || !data.path) {
+      throw new ApiError(
+        typeof data.detail === "string" ? data.detail : `Upload failed (${res.status})`,
+        res.status,
+      );
+    }
+    return { path: data.path };
+  },
   publishStatus: () =>
     Promise.reject(new ApiError("Git status is only available in local dev.", 501)),
 };

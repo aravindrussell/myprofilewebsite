@@ -36,6 +36,8 @@ export interface ContentBlobStore {
   ): Promise<{ etag: string }>;
   /** Unconditional write (history copies). */
   writeNew(pathname: string, text: string): Promise<void>;
+  /** Binary files (uploads); overwriting is fine because names are content-addressed. */
+  putFile(pathname: string, body: Uint8Array, contentType: string): Promise<void>;
   list(prefix: string): Promise<StoredItem[]>;
   remove(pathnames: string[]): Promise<void>;
 }
@@ -75,6 +77,14 @@ export function vercelBlobStore(access: BlobAccessType = blobAccess()): ContentB
     },
     async writeNew(pathname, text) {
       await put(pathname, text, { ...common, allowOverwrite: true });
+    },
+    async putFile(pathname, body, contentType) {
+      await put(pathname, Buffer.from(body), {
+        access,
+        contentType,
+        addRandomSuffix: false,
+        allowOverwrite: true,
+      });
     },
     async list(prefix) {
       const items: StoredItem[] = [];

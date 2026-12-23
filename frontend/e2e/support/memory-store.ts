@@ -28,6 +28,14 @@ export class MemoryStore implements ContentBlobStore {
     return Promise.resolve();
   }
 
+  /** Uploaded files, stored as raw bytes. */
+  readonly files = new Map<string, { body: Uint8Array; contentType: string }>();
+
+  putFile(pathname: string, body: Uint8Array, contentType: string) {
+    this.files.set(pathname, { body, contentType });
+    return Promise.resolve();
+  }
+
   list(prefix: string) {
     return Promise.resolve(
       [...this.docs]
